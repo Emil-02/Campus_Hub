@@ -119,5 +119,5 @@ flutter test      # 238 tes: unit, widget, dan alur (auth/tugas/jadwal/impor)
 
 ## 📄 Lisensi
 
-Proyek pribadi untuk keperluan akademik.
+[MIT](LICENSE)
 
