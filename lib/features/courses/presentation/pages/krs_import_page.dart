@@ -72,9 +72,7 @@ final class _KrsImportPageState extends ConsumerState<KrsImportPage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(krsImportControllerProvider);
-    final geminiConfigured = ref
-        .watch(environmentConfigProvider)
-        .isGeminiConfigured;
+    final aiConfigured = ref.watch(environmentConfigProvider).isAiConfigured;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Impor dari Foto')),
@@ -100,7 +98,7 @@ final class _KrsImportPageState extends ConsumerState<KrsImportPage> {
                 ref.read(krsImportControllerProvider.notifier).reset(),
           ),
           KrsImportStatus.idle => _PickBody(
-            geminiConfigured: geminiConfigured,
+            aiConfigured: aiConfigured,
             onCamera: () => _pickPhoto(fromCamera: true),
             onGallery: () => _pickPhoto(fromCamera: false),
           ),
@@ -112,12 +110,12 @@ final class _KrsImportPageState extends ConsumerState<KrsImportPage> {
 
 final class _PickBody extends StatelessWidget {
   const _PickBody({
-    required this.geminiConfigured,
+    required this.aiConfigured,
     required this.onCamera,
     required this.onGallery,
   });
 
-  final bool geminiConfigured;
+  final bool aiConfigured;
   final VoidCallback onCamera;
   final VoidCallback onGallery;
 
@@ -150,16 +148,15 @@ final class _PickBody extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
-            if (!geminiConfigured)
+            if (!aiConfigured)
               Card(
                 color: theme.colorScheme.errorContainer,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    'API key Gemini belum diatur.\n\n'
-                    '1. Buka aistudio.google.com → Get API key (gratis).\n'
-                    '2. Tambahkan baris GEMINI_API_KEY=kunci_anda di file .env.\n'
-                    '3. Build ulang aplikasi.',
+                    'Fitur AI belum bisa dipakai karena Supabase belum diatur.\n\n'
+                    'Isi SUPABASE_URL dan SUPABASE_ANON_KEY di file .env, lalu build '
+                    'ulang aplikasi. Key Gemini disimpan di server, bukan di aplikasi.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onErrorContainer,
                     ),

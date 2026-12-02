@@ -27,10 +27,11 @@ Dibangun dengan **Flutter** + **Supabase** + **Gemini AI**.
 - **Riverpod 3** — state management (pola `Notifier` + state immutable)
 - **go_router** — navigasi deklaratif
 - **Supabase** — autentikasi, database Postgres (dengan RLS), storage avatar
-- **Google Gemini** — pembacaan foto KRS & penyimpulan chat (model `gemini-flash-latest`)
+- **Google Gemini** — pembacaan foto KRS & penyimpulan chat (model `gemini-flash-latest`), dipanggil
+  lewat Supabase Edge Function sehingga API key tidak ikut di aplikasi
 - **flutter_quill** — editor catatan rich text
 - **flutter_local_notifications** — pengingat kelas & deadline
-- **mocktail** — pengujian (238 tes unit/widget/alur)
+- **mocktail** — pengujian (254 tes unit/widget/alur)
 
 ## 📂 Struktur Proyek
 
@@ -61,7 +62,8 @@ Dokumen perancangan ada di [docs/](docs/):
 
 - Flutter SDK (Dart ^3.11)
 - Proyek [Supabase](https://supabase.com) (gratis)
-- API key [Google AI Studio](https://aistudio.google.com) (gratis, untuk fitur AI)
+- [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) dan API key
+  [Google AI Studio](https://aistudio.google.com) (gratis), untuk fitur AI
 
 ### Langkah
 
@@ -80,13 +82,28 @@ Dokumen perancangan ada di [docs/](docs/):
 
    ```env
    SUPABASE_URL=https://xxxx.supabase.co
-   SUPABASE_ANON_KEY=kunci_anon_anda
-   GEMINI_API_KEY=kunci_gemini_anda
+   SUPABASE_ANON_KEY=kunci_anon_atau_publishable_anda
    ```
 
-   > `.env` ikut terbungkus sebagai aset — build ulang setelah mengubahnya.
+   > `.env` ikut terbungkus sebagai aset dan bisa dibaca siapa pun yang membongkar APK. Isi hanya
+   > nilai yang memang boleh publik; jangan taruh key Gemini atau secret lain di sini. Build ulang
+   > setelah mengubahnya.
 
-4. **Jalankan**
+4. **Aktifkan fitur AI** (impor KRS dan Tangkap Cerdas). Aplikasi memanggil Edge Function
+   [`gemini`](supabase/functions/gemini/), yang menyimpan key Gemini di server, hanya melayani user
+   yang sudah login, dan membatasi pemakaian per user per hari:
+
+   ```bash
+   supabase login
+   supabase link --project-ref <project-ref>
+   supabase secrets set GEMINI_API_KEY=kunci_gemini_anda
+   supabase functions deploy gemini
+   ```
+
+   Opsional: `supabase secrets set AI_DAILY_LIMIT=50` (bawaan 50 permintaan per user per hari) dan
+   `GEMINI_MODEL=gemini-flash-latest`. Batas harian memakai tabel `ai_usage` dari migrasi di langkah 2.
+
+5. **Jalankan**
 
    ```bash
    flutter run
@@ -114,8 +131,13 @@ APK release memakai R8 minify + resource shrinking (arm64 ± 22 MB).
 
 ```bash
 flutter analyze   # statis, tanpa temuan
-flutter test      # 238 tes: unit, widget, dan alur (auth/tugas/jadwal/impor)
+flutter test      # unit, widget, dan alur (auth/tugas/jadwal/impor)
+
+cd supabase/functions/gemini && deno test handler_test.ts   # Edge Function AI
 ```
+
+Tes database (RLS dan kuota AI) ada di [supabase/tests/](supabase/tests/) dan dijalankan pada database
+pengembangan Supabase.
 
 ## 📄 Lisensi
 

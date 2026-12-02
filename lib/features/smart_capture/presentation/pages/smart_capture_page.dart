@@ -90,9 +90,7 @@ final class _SmartCapturePageState extends ConsumerState<SmartCapturePage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(smartCaptureControllerProvider);
-    final geminiConfigured = ref
-        .watch(environmentConfigProvider)
-        .isGeminiConfigured;
+    final aiConfigured = ref.watch(environmentConfigProvider).isAiConfigured;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Tangkap Cerdas')),
@@ -116,7 +114,7 @@ final class _SmartCapturePageState extends ConsumerState<SmartCapturePage> {
                 ref.read(smartCaptureControllerProvider.notifier).reset(),
           ),
           SmartCaptureStatus.idle => _InputBody(
-            geminiConfigured: geminiConfigured,
+            aiConfigured: aiConfigured,
             textController: _textController,
             onAnalyzeText: _analyzeText,
             onCamera: () => _analyzePhoto(fromCamera: true),
@@ -130,14 +128,14 @@ final class _SmartCapturePageState extends ConsumerState<SmartCapturePage> {
 
 final class _InputBody extends StatelessWidget {
   const _InputBody({
-    required this.geminiConfigured,
+    required this.aiConfigured,
     required this.textController,
     required this.onAnalyzeText,
     required this.onCamera,
     required this.onGallery,
   });
 
-  final bool geminiConfigured;
+  final bool aiConfigured;
   final TextEditingController textController;
   final VoidCallback onAnalyzeText;
   final VoidCallback onCamera;
@@ -146,7 +144,7 @@ final class _InputBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (!geminiConfigured) {
+    if (!aiConfigured) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -155,10 +153,9 @@ final class _InputBody extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                'API key Gemini belum diatur.\n\n'
-                '1. Buka aistudio.google.com → Get API key (gratis).\n'
-                '2. Tambahkan baris GEMINI_API_KEY=kunci_anda di file .env.\n'
-                '3. Build ulang aplikasi.',
+                'Fitur AI belum bisa dipakai karena Supabase belum diatur.\n\n'
+                'Isi SUPABASE_URL dan SUPABASE_ANON_KEY di file .env, lalu build '
+                'ulang aplikasi. Key Gemini disimpan di server, bukan di aplikasi.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onErrorContainer,
                 ),
