@@ -6,6 +6,11 @@ secara otomatis dari foto KRS maupun chat dosen.
 
 Dibangun dengan **Flutter** + **Supabase** + **Gemini AI**.
 
+## 📲 Pasang
+
+Unduh APK terbaru di halaman [Releases](https://github.com/Emil-02/Campus_Hub/releases/latest).
+Pilih `CampusMate-*-arm64-v8a.apk` untuk hampir semua HP Android modern.
+
 ## ✨ Fitur
 
 | Fitur | Deskripsi |
@@ -126,6 +131,29 @@ flutter build apk --release --split-per-abi
 ```
 
 APK release memakai R8 minify + resource shrinking (arm64 ± 22 MB).
+
+### Rilis lewat GitHub Actions
+
+Workflow [release.yml](.github/workflows/release.yml) membangun APK bertanda tangan dan
+menerbitkannya ke Releases setiap ada tag `v*`. Isi secret repo sekali saja:
+
+```bash
+gh secret set SUPABASE_URL
+gh secret set SUPABASE_ANON_KEY
+base64 -w0 path/ke/upload.jks | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+gh secret set ANDROID_KEY_ALIAS
+gh secret set ANDROID_KEY_PASSWORD
+```
+
+Lalu samakan `version:` di `pubspec.yaml` dengan tag dan push tag-nya:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+Pakai keystore yang sama untuk setiap rilis. Android menolak update yang ditandatangani dengan
+kunci berbeda.
 
 ## 🧪 Pengujian
 
