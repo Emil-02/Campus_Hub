@@ -11,6 +11,7 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -74,6 +75,17 @@ jobs:
 
       - run: flutter pub get
       - run: flutter test
+
+      # android/gradle.properties is tuned for a low-memory laptop (1.5 GB heap, 1 worker), which makes
+      # R8 crawl on CI. User-level properties override the project file without changing it.
+      - name: Give Gradle more memory on CI
+        run: |
+          mkdir -p "$HOME/.gradle"
+          {
+            echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+            echo "org.gradle.workers.max=4"
+          } >> "$HOME/.gradle/gradle.properties"
+
       - run: flutter build apk --release --split-per-abi
 
       - name: Rename APKs and write checksums
