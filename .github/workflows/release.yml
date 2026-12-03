@@ -46,9 +46,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Pinned to the version used for local development. Flutter 3.50+ needs Gradle 9.3.1+, which
+      # this project has not migrated to yet (android/gradle/wrapper/gradle-wrapper.properties).
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.47.9
           cache: true
 
       - name: Write .env and signing config
