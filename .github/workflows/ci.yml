@@ -44,4 +44,4 @@ jobs:
         with:
           version: latest
       - run: supabase db start
-      - run: supabase test db
+      - run: supabase/tests/run-local.sh

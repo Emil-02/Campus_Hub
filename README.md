@@ -21,6 +21,22 @@ Dibangun dengan **Flutter** + **Supabase** + **Gemini AI**.
 | 🏠 **Dashboard** | Jadwal hari ini, deadline terdekat, event mendatang, statistik progres tugas |
 | 🌙 **Mode Gelap** | Tema Material 3 terang/gelap, tersimpan antar sesi |
 
+## Coba impor KRS
+
+Gunakan contoh sintetis ini untuk mengenal alurnya. Ambil tangkapan layar tabel
+di bawah, lalu buka fitur **Impor KRS dari Foto** di CampusMate.
+
+| Kode | Mata kuliah | SKS | Hari | Jam | Ruang |
+| --- | --- | --- | --- | --- | --- |
+| IF101 | Dasar Pemrograman | 3 | Senin | 08.00–10.30 | Lab A |
+| IF102 | Basis Data | 3 | Selasa | 10.00–12.30 | Ruang 203 |
+| IF103 | Jaringan Komputer | 2 | Kamis | 13.00–14.40 | Lab B |
+
+Di layar tinjauan, cocokkan kode, hari, dan jam hasil impor dengan tabel. Koreksi
+kolom jika diperlukan, simpan, lalu buka jadwal mingguan untuk memeriksa ketiga
+kelas. Fitur ini memerlukan Edge Function Gemini yang disiapkan di petunjuk
+[menjalankan proyek](#-menjalankan-proyek).
+
 ## 🛠️ Teknologi
 
 - **Flutter** (Dart 3, Material 3) — UI lintas platform
@@ -147,11 +163,12 @@ cd supabase/functions/gemini && deno test handler_test.ts   # Edge Function AI
 ```
 
 Tes database (skema, RLS, dan kuota AI) ada di [supabase/tests/](supabase/tests/) dan berjalan
-otomatis di GitHub Actions. Untuk menjalankannya dengan Docker dan Supabase CLI dari root repositori:
+otomatis di GitHub Actions. Tes memakai akun sintetis yang dibuat di dalam transaksi dan
+dihapus dengan rollback. Jalankan dari root repositori dengan Docker, Supabase CLI, dan `psql`:
 
 ```bash
 supabase db start
-supabase test db
+supabase/tests/run-local.sh
 ```
 
 ## 📄 Lisensi

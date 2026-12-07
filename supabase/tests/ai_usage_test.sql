@@ -1,19 +1,12 @@
 -- Development-only checks for the AI daily quota.
 -- Run with a Supabase development database; all changes are rolled back.
 BEGIN;
+\ir fixtures/users.sql
 
 CREATE TEMP TABLE ai_quota_test_ids (user_a UUID NOT NULL);
 
 INSERT INTO ai_quota_test_ids (user_a)
-SELECT id FROM auth.users ORDER BY id LIMIT 1;
-
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM ai_quota_test_ids) THEN
-        RAISE EXCEPTION 'One development auth.users row is required for AI quota tests';
-    END IF;
-END;
-$$;
+SELECT user_a FROM test_users;
 
 -- The quota allows exactly p_limit calls per day.
 DO $$

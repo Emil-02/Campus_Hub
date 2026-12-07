@@ -1,6 +1,7 @@
 -- Development-only RLS and function privilege checks.
 -- Run with a Supabase development database and rollback all changes at the end.
 BEGIN;
+\ir fixtures/users.sql
 
 CREATE TEMP TABLE rls_test_ids (
     user_a UUID NOT NULL,
@@ -14,21 +15,7 @@ CREATE TEMP TABLE rls_test_ids (
 );
 
 INSERT INTO rls_test_ids (user_a, user_b)
-SELECT
-    (SELECT id FROM auth.users ORDER BY id OFFSET 0 LIMIT 1),
-    (SELECT id FROM auth.users ORDER BY id OFFSET 1 LIMIT 1);
-
-DO $$
-BEGIN
-    IF EXISTS (
-        SELECT 1
-        FROM rls_test_ids
-        WHERE user_a IS NULL OR user_b IS NULL
-    ) THEN
-        RAISE EXCEPTION 'Two development auth.users rows are required for RLS tests';
-    END IF;
-END;
-$$;
+SELECT user_a, user_b FROM test_users;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON rls_test_ids TO authenticated, anon;
 

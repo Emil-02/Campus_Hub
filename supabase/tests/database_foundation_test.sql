@@ -1,6 +1,7 @@
 -- Development-only database foundation checks.
 -- The transaction is rolled back so no test data persists.
 BEGIN;
+\ir fixtures/users.sql
 
 DO $$
 DECLARE
@@ -12,10 +13,7 @@ DECLARE
     conflict_count INTEGER;
     default_color VARCHAR;
 BEGIN
-    SELECT id INTO test_user_id FROM auth.users LIMIT 1;
-    IF test_user_id IS NULL THEN
-        RAISE EXCEPTION 'A development auth.users row is required for these tests';
-    END IF;
+    SELECT user_a INTO test_user_id FROM test_users;
 
     -- Courses: valid insert, default color, and credits bounds.
     INSERT INTO public.courses (user_id, name)
