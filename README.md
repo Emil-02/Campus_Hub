@@ -136,8 +136,13 @@ flutter test      # unit, widget, dan alur (auth/tugas/jadwal/impor)
 cd supabase/functions/gemini && deno test handler_test.ts   # Edge Function AI
 ```
 
-Tes database (RLS dan kuota AI) ada di [supabase/tests/](supabase/tests/) dan dijalankan pada database
-pengembangan Supabase.
+Tes database (skema, RLS, dan kuota AI) ada di [supabase/tests/](supabase/tests/) dan berjalan
+otomatis di GitHub Actions. Untuk menjalankannya dengan Docker dan Supabase CLI dari root repositori:
+
+```bash
+supabase db start
+supabase test db
+```
 
 ## 📄 Lisensi
 
