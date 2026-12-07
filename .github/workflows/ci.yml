@@ -43,5 +43,11 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - run: supabase db start
-      - run: supabase/tests/run-local.sh
+      - name: Run database checks on an isolated local stack
+        run: |
+          export PGPORT=$((51000 + (GITHUB_RUN_ID % 1000) * 2))
+          sed -i "s/^project_id = .*/project_id = \"campusmate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"/" supabase/config.toml
+          printf '\n[db]\nport = %s\nshadow_port = %s\n' "$PGPORT" "$((PGPORT+1))" >> supabase/config.toml
+          trap 'supabase stop --no-backup' EXIT
+          supabase db start
+          supabase/tests/run-local.sh
