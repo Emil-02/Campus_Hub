@@ -117,6 +117,7 @@ BEGIN
     END;
 
     -- Conflict function: identical, partial, and wrapping overlaps conflict.
+    PERFORM set_config('request.jwt.claim.sub', test_user_id::TEXT, true);
     SELECT COUNT(*) INTO conflict_count
     FROM public.check_schedule_conflict(
         test_user_id, 1, TIME '09:00', TIME '10:00'
