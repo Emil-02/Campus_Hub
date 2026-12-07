@@ -127,6 +127,16 @@ flutter build apk --release --split-per-abi
 
 APK release memakai R8 minify + resource shrinking (arm64 ± 22 MB).
 
+Untuk menerbitkan APK lewat GitHub Releases, tambahkan secret repositori berikut:
+
+- `SUPABASE_URL` dan `SUPABASE_ANON_KEY` untuk backend aplikasi.
+- `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, dan
+  `ANDROID_KEY_PASSWORD` untuk penandatanganan Android.
+
+Setelah semua secret tersedia, push tag `vX.Y.Z` yang sesuai dengan versi di `pubspec.yaml`
+(tanpa nomor build). Workflow memverifikasi tanda tangan dan menerbitkan APK untuk
+tiga ABI beserta `SHA256SUMS.txt`.
+
 ## 🧪 Pengujian
 
 ```bash
