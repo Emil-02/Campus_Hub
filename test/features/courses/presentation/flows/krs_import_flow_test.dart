@@ -373,6 +373,42 @@ void main() {
     expect(courseRepository.courses, isEmpty);
   });
 
+  test(
+    'nama sama dengan kode berbeda tetap menjadi mata kuliah terpisah',
+    () async {
+      await courseRepository.createCourse(
+        name: 'Praktikum',
+        code: 'IF110',
+        color: '#4A90D9',
+      );
+      final container = buildContainer([
+        const ImportedCourseEntity(name: 'Praktikum', code: 'IF120'),
+        const ImportedCourseEntity(name: 'Praktikum'),
+      ]);
+      final controller = container.read(krsImportControllerProvider.notifier);
+      await controller.scanImage(File('krs.jpg'));
+
+      expect(
+        container.read(krsImportControllerProvider).rows.first.isDuplicate,
+        isFalse,
+      );
+      expect(await controller.importSelected(), isTrue);
+      expect(courseRepository.courses.map((course) => course.code), [
+        'IF110',
+        'IF120',
+      ]);
+
+      await controller.scanImage(File('krs.jpg'));
+      controller.toggleRow(1);
+      expect(await controller.importSelected(), isFalse);
+      expect(
+        container.read(krsImportControllerProvider).errorMessage,
+        contains('Koreksi kode mata kuliah'),
+      );
+      expect(courseRepository.courses, hasLength(2));
+    },
+  );
+
   test('foto jelas diteruskan ke adapter dan menyimpan tiga jadwal', () async {
     final photo = File('$_photoDirectory/jelas.jpg');
     final container = buildContainer(

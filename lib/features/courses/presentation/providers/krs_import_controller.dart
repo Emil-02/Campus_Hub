@@ -18,6 +18,8 @@ import 'course_dependencies.dart';
 import 'krs_import_dependencies.dart';
 import 'krs_import_state.dart';
 
+typedef _CourseIdentity = ({String? code, String? name});
+
 /// Coordinates the scan → review → import flow for KRS photos.
 final class KrsImportController extends Notifier<KrsImportState> {
   List<CourseEntity> _savedCourses = const [];
@@ -169,44 +171,58 @@ final class KrsImportController extends Notifier<KrsImportState> {
   }
 
   List<KrsImportRow> _markDuplicates(List<KrsImportRow> rows) {
-    final codes = {
-      for (final course in _savedCourses) ?_normalize(course.code),
-    };
-    final names = {
-      for (final course in _savedCourses) ?_normalize(course.name),
-    };
-    return [
-      for (final row in rows)
-        () {
-          final code = _normalize(row.course.code);
-          final name = _normalize(row.course.name);
-          final duplicate = codes.contains(code) || names.contains(name);
-          if (code != null) codes.add(code);
-          if (name != null) names.add(name);
-          return KrsImportRow(
-            course: row.course,
-            selected: duplicate == row.isDuplicate ? row.selected : !duplicate,
-            isDuplicate: duplicate,
-          );
-        }(),
+    final seen = [
+      for (final course in _savedCourses) _identity(course.code, course.name),
     ];
+    final reviewed = <KrsImportRow>[];
+    for (final row in rows) {
+      final identity = _identity(row.course.code, row.course.name);
+      final duplicate = seen.any((previous) => _sameCourse(previous, identity));
+      seen.add(identity);
+      reviewed.add(
+        KrsImportRow(
+          course: row.course,
+          selected: duplicate == row.isDuplicate ? row.selected : !duplicate,
+          isDuplicate: duplicate,
+        ),
+      );
+    }
+    return reviewed;
   }
 
   CourseEntity? _findCourse(
     List<CourseEntity> courses,
     ImportedCourseEntity draft,
   ) {
-    final code = _normalize(draft.code);
-    return (code == null
-            ? null
-            : courses
-                  .where((course) => _normalize(course.code) == code)
-                  .firstOrNull) ??
-        courses
-            .where(
-              (course) => _normalize(course.name) == _normalize(draft.name),
-            )
-            .firstOrNull;
+    final incoming = _identity(draft.code, draft.name);
+    if (incoming.code != null) {
+      final byCode = courses
+          .where((course) => _normalize(course.code) == incoming.code)
+          .firstOrNull;
+      if (byCode != null) return byCode;
+    }
+    final matches = courses
+        .where(
+          (course) =>
+              _sameCourse(_identity(course.code, course.name), incoming),
+        )
+        .take(2)
+        .toList();
+    if (matches.length > 1) {
+      throw KrsScanException(
+        'Ada beberapa mata kuliah bernama "${draft.name}". '
+        'Koreksi kode mata kuliah untuk memilih yang tepat.',
+      );
+    }
+    return matches.firstOrNull;
+  }
+
+  _CourseIdentity _identity(String? code, String name) =>
+      (code: _normalize(code), name: _normalize(name));
+
+  bool _sameCourse(_CourseIdentity a, _CourseIdentity b) {
+    if (a.code != null && b.code != null) return a.code == b.code;
+    return a.name != null && a.name == b.name;
   }
 
   bool _hasMeeting(
