@@ -7,16 +7,7 @@ import '../../../../services/image_service.dart';
 import '../../domain/entities/imported_course_entity.dart';
 import '../providers/krs_import_dependencies.dart';
 import '../providers/krs_import_state.dart';
-
-const _dayNames = <int, String>{
-  1: 'Senin',
-  2: 'Selasa',
-  3: 'Rabu',
-  4: 'Kamis',
-  5: 'Jumat',
-  6: 'Sabtu',
-  7: 'Minggu',
-};
+import '../widgets/krs_row_editor.dart';
 
 /// Scans a KRS photo and imports the reviewed courses + schedules.
 final class KrsImportPage extends ConsumerStatefulWidget {
@@ -59,13 +50,26 @@ final class _KrsImportPageState extends ConsumerState<KrsImportPage> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(
-              'Berhasil impor ${state.importedCourses} mata kuliah'
-              '${state.importedSchedules > 0 ? ' dan ${state.importedSchedules} jadwal' : ''}.',
-            ),
+            content: Text(switch ((
+              state.importedCourses,
+              state.importedSchedules,
+            )) {
+              (0, 0) => 'Mata kuliah dan jadwal pilihan sudah tersimpan.',
+              (0, final schedules) => 'Berhasil menambahkan $schedules jadwal.',
+              (final courses, 0) => 'Berhasil impor $courses mata kuliah.',
+              (final courses, final schedules) =>
+                'Berhasil impor $courses mata kuliah dan $schedules jadwal.',
+            }),
           ),
         );
       context.pop(true);
+    }
+  }
+
+  Future<void> _editRow(int index, ImportedCourseEntity course) async {
+    final edited = await editKrsRow(context, course);
+    if (mounted && edited != null) {
+      ref.read(krsImportControllerProvider.notifier).updateRow(index, edited);
     }
   }
 
@@ -77,27 +81,29 @@ final class _KrsImportPageState extends ConsumerState<KrsImportPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Impor dari Foto')),
       body: SafeArea(
-        child: switch (state.status) {
-          KrsImportStatus.scanning => const _ProgressBody(
+        child: switch ((state.status, state.rows.isNotEmpty)) {
+          (KrsImportStatus.scanning, _) => const _ProgressBody(
             message: 'Membaca foto dengan AI…',
           ),
-          KrsImportStatus.importing => const _ProgressBody(
+          (KrsImportStatus.importing, _) => const _ProgressBody(
             message: 'Menyimpan mata kuliah…',
           ),
-          KrsImportStatus.review => _ReviewBody(
+          (KrsImportStatus.review, _) ||
+          (KrsImportStatus.failure, true) => _ReviewBody(
             state: state,
             onToggle: (index) =>
                 ref.read(krsImportControllerProvider.notifier).toggleRow(index),
+            onEdit: (index) => _editRow(index, state.rows[index].course),
             onImport: _importSelected,
             onRetake: () =>
                 ref.read(krsImportControllerProvider.notifier).reset(),
           ),
-          KrsImportStatus.failure => _FailureBody(
+          (KrsImportStatus.failure, false) => _FailureBody(
             message: state.errorMessage ?? 'Terjadi kesalahan.',
             onRetry: () =>
                 ref.read(krsImportControllerProvider.notifier).reset(),
           ),
-          KrsImportStatus.idle => _PickBody(
+          (KrsImportStatus.idle, _) => _PickBody(
             aiConfigured: aiConfigured,
             onCamera: () => _pickPhoto(fromCamera: true),
             onGallery: () => _pickPhoto(fromCamera: false),
@@ -236,12 +242,14 @@ final class _ReviewBody extends StatelessWidget {
   const _ReviewBody({
     required this.state,
     required this.onToggle,
+    required this.onEdit,
     required this.onImport,
     required this.onRetake,
   });
 
   final KrsImportState state;
   final ValueChanged<int> onToggle;
+  final ValueChanged<int> onEdit;
   final VoidCallback onImport;
   final VoidCallback onRetake;
 
@@ -254,17 +262,30 @@ final class _ReviewBody extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Text(
             'Ditemukan ${state.rows.length} mata kuliah. '
-            'Hilangkan centang yang tidak ingin diimpor.',
+            'Koreksi hasil dan centang yang ingin diimpor. '
+            'Untuk mata kuliah yang sudah ada, hanya jadwal baru yang ditambahkan.',
             style: theme.textTheme.bodyMedium,
           ),
         ),
+        if (state.errorMessage case final String pesan)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              pesan,
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.all(16),
             itemCount: state.rows.length,
             itemBuilder: (context, index) {
               final row = state.rows[index];
-              return _CourseRowCard(row: row, onChanged: () => onToggle(index));
+              return _CourseRowCard(
+                row: row,
+                onChanged: () => onToggle(index),
+                onEdit: () => onEdit(index),
+              );
             },
           ),
         ),
@@ -272,18 +293,25 @@ final class _ReviewBody extends StatelessWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Row(
+            child: OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              spacing: 8,
+              overflowSpacing: 8,
+              overflowAlignment: OverflowBarAlignment.end,
               children: [
                 TextButton(
                   onPressed: onRetake,
                   child: const Text('Pilih foto lain'),
                 ),
-                const Spacer(),
                 FilledButton.icon(
                   key: const ValueKey('krs-import-save'),
                   onPressed: state.selectedCount == 0 ? null : onImport,
                   icon: const Icon(Icons.download_done),
-                  label: Text('Impor ${state.selectedCount} mata kuliah'),
+                  label: Text(
+                    state.errorMessage != null
+                        ? 'Coba simpan lagi'
+                        : 'Impor ${state.selectedCount}',
+                  ),
                 ),
               ],
             ),
@@ -295,10 +323,15 @@ final class _ReviewBody extends StatelessWidget {
 }
 
 final class _CourseRowCard extends StatelessWidget {
-  const _CourseRowCard({required this.row, required this.onChanged});
+  const _CourseRowCard({
+    required this.row,
+    required this.onChanged,
+    required this.onEdit,
+  });
 
   final KrsImportRow row;
   final VoidCallback onChanged;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -312,59 +345,78 @@ final class _CourseRowCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      child: CheckboxListTile(
-        value: row.selected,
-        onChanged: (_) => onChanged(),
-        controlAffinity: ListTileControlAffinity.leading,
-        title: Row(
-          children: [
-            Expanded(child: Text(course.name)),
-            if (row.isDuplicate)
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: Chip(
-                  label: const Text('Sudah ada'),
-                  labelStyle: theme.textTheme.labelSmall,
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CheckboxListTile(
+            value: row.selected,
+            onChanged: (_) => onChanged(),
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Row(
+              children: [
+                Expanded(child: Text(course.name)),
+                if (row.isDuplicate)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Chip(
+                      label: const Text('Sudah ada'),
+                      labelStyle: theme.textTheme.labelSmall,
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+              ],
+            ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (details.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(details.join(' • ')),
+                  ),
+                if (course.meetings.isEmpty)
+                  const Text('Jadwal belum terbaca')
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final meeting in course.meetings)
+                          Chip(
+                            avatar: const Icon(Icons.schedule, size: 16),
+                            label: Text(_meetingLabel(meeting)),
+                            labelStyle: theme.textTheme.labelSmall,
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8, bottom: 4),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Koreksi'),
               ),
-          ],
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (details.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(details.join(' • ')),
-              ),
-            if (course.meetings.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final meeting in course.meetings)
-                      Chip(
-                        avatar: const Icon(Icons.schedule, size: 16),
-                        label: Text(_meetingLabel(meeting)),
-                        labelStyle: theme.textTheme.labelSmall,
-                        visualDensity: VisualDensity.compact,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                  ],
-                ),
-              ),
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   String _meetingLabel(ImportedMeetingEntity meeting) {
-    final day = _dayNames[meeting.dayOfWeek] ?? 'Hari ${meeting.dayOfWeek}';
+    final day = krsDayNames[meeting.dayOfWeek] ?? 'Hari ${meeting.dayOfWeek}';
     final room = meeting.room == null ? '' : ' • ${meeting.room}';
     return '$day ${meeting.startTime}–${meeting.endTime}$room';
   }

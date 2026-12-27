@@ -23,8 +23,9 @@ Dibangun dengan **Flutter** + **Supabase** + **Gemini AI**.
 
 ## Coba impor KRS
 
-Gunakan contoh sintetis ini untuk mengenal alurnya. Ambil tangkapan layar tabel
-di bawah, lalu buka fitur **Impor KRS dari Foto** di CampusMate.
+Unduh foto KRS sintetis [jelas](test/fixtures/krs/jelas.jpg),
+[miring](test/fixtures/krs/miring.jpg), atau [buram](test/fixtures/krs/buram.jpg),
+lalu pilih dari galeri lewat **Impor KRS dari Foto** di CampusMate.
 
 | Kode | Mata kuliah | SKS | Hari | Jam | Ruang |
 | --- | --- | --- | --- | --- | --- |
@@ -32,10 +33,22 @@ di bawah, lalu buka fitur **Impor KRS dari Foto** di CampusMate.
 | IF102 | Basis Data | 3 | Selasa | 10.00–12.30 | Ruang 203 |
 | IF103 | Jaringan Komputer | 2 | Kamis | 13.00–14.40 | Lab B |
 
-Di layar tinjauan, cocokkan kode, hari, dan jam hasil impor dengan tabel. Koreksi
-kolom jika diperlukan, simpan, lalu buka jadwal mingguan untuk memeriksa ketiga
-kelas. Fitur ini memerlukan Edge Function Gemini yang disiapkan di petunjuk
-[menjalankan proyek](#-menjalankan-proyek).
+1. Di layar tinjauan, cocokkan nama, kode, hari, dan jam dengan tabel. Tekan
+   **Koreksi** untuk membetulkan hasil atau menambah jadwal yang belum terbaca.
+2. Centang mata kuliah yang ingin disimpan. Jika memilih mata kuliah yang sudah
+   ada, CampusMate hanya menambahkan jadwal yang belum tersimpan.
+3. Buka jadwal mingguan untuk memeriksa ketiga pertemuan. Jika tidak ada teks
+   yang terbaca, ambil ulang foto dengan tabel yang tajam dan lurus.
+
+<p>
+  <img src="docs/krs-demo/01-tinjau.png" width="260" alt="Tinjauan tiga baris KRS dengan nama dan jadwal Basis Data salah pada hasil simulasi">
+  <img src="docs/krs-demo/02-koreksi.png" width="260" alt="Form koreksi Basis Data dengan jadwal Selasa pukul 10:00 hingga 12:30">
+</p>
+
+Demo layar di atas menggunakan respons simulasi untuk memperlihatkan koreksi
+sebelum menyimpan. Tes Flutter memakai tiga foto sintetis dan respons terkontrol.
+Untuk mencoba pembacaan foto secara langsung, aktifkan Edge Function Gemini
+sesuai petunjuk [menjalankan proyek](#-menjalankan-proyek).
 
 ## 🛠️ Teknologi
 
